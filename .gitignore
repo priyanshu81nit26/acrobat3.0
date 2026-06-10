@@ -1,0 +1,41 @@
+﻿# OS junk
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Node / Vite
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Frontend build artifacts
+my-frontend/node_modules/
+my-frontend/dist/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Backend data we don't want in git
+uploads/
+chroma_store/
+
+# Env files
+.env
+*.env
+my-frontend/.env
+my-backend/.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
