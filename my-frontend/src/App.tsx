@@ -20,14 +20,17 @@ const MOCK_MODE = false;
 
 /** ------------ api helper ------------ */
 async function api<T>(path: string, opts: RequestInit = {}): Promise<T> {
-  if (MOCK_MODE) return mockApi<T>(path, opts) as any;
+  if (MOCK_MODE) {
+    const mocked = await mockApi(path);
+    return mocked as T;
+  }
   const res = await fetch(`${BASE_URL}${path}`, opts);
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
 
 /** optional mock for quick UI testing */
-async function mockApi<T>(path: string, _opts: RequestInit = {}): Promise<any> {
+async function mockApi(path: string): Promise<unknown> {
   await new Promise((r) => setTimeout(r, 500));
   if (path === "/api/models") return { models: ["mistral:7b-instruct"] };
   if (path === "/api/collections") return { collections: ["default"] };
@@ -73,6 +76,12 @@ async function mockApi<T>(path: string, _opts: RequestInit = {}): Promise<any> {
     };
   if (path === "/api/tts") return { url: "/tts/mock.mp3" };
   return { ok: true };
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message.trim()) return error.message;
+  if (typeof error === "string" && error.trim()) return error;
+  return fallback;
 }
 
 /** ------------ small ui helpers ------------ */
@@ -193,14 +202,18 @@ export default function App() {
         });
         setModels(m.models || []);
         if (m.models?.length) setModel(m.models[0]);
-      } catch {}
+      } catch (error) {
+        console.warn("Failed to load models", error);
+      }
       try {
         const c = await api<{ collections: string[] }>("/api/collections", {
           method: "GET",
         });
         setCollections(c.collections || ["default"]);
         if (c.collections?.length) setCollection(c.collections[0]);
-      } catch {}
+      } catch (error) {
+        console.warn("Failed to load collections", error);
+      }
     })();
   }, []);
 
@@ -248,8 +261,8 @@ export default function App() {
       setProgress(100);
       alert("Ingest complete!");
       setQueue([]);
-    } catch (e: any) {
-      alert(e.message || "Ingest failed.");
+    } catch (error: unknown) {
+      alert(errorMessage(error, "Ingest failed."));
     } finally {
       setTimeout(() => setIngesting(false), 400);
       setTimeout(() => setProgress(0), 1000);
@@ -267,8 +280,8 @@ export default function App() {
         body: JSON.stringify({ collection, query, k: ragK }),
       });
       setChunks(res.chunks || []);
-    } catch (e: any) {
-      alert(e.message || "Search failed.");
+    } catch (error: unknown) {
+      alert(errorMessage(error, "Search failed."));
     } finally {
       setSearchLoading(false);
     }
@@ -291,8 +304,8 @@ export default function App() {
         }),
       });
       setAgentA(res.answer || "");
-    } catch (e: any) {
-      alert(e.message || "Agent failed.");
+    } catch (error: unknown) {
+      alert(errorMessage(error, "Agent failed."));
     } finally {
       setAgentLoading(false);
     }
@@ -323,8 +336,8 @@ export default function App() {
         body: JSON.stringify({ text: sumText, model }),
       });
       setSummary(res.summary || "");
-    } catch (e: any) {
-      setSummary(e.message || "Summarizer error.");
+    } catch (error: unknown) {
+      setSummary(errorMessage(error, "Summarizer error."));
     } finally {
       setSumLoading(false);
     }
@@ -341,8 +354,8 @@ export default function App() {
         body: JSON.stringify({ text: extractText }),
       });
       setExtracted(res.items || []);
-    } catch (e: any) {
-      setExtracted([e.message || "Extractor error."]);
+    } catch (error: unknown) {
+      setExtracted([errorMessage(error, "Extractor error.")]);
     } finally {
       setExtractLoading(false);
     }
@@ -359,9 +372,9 @@ export default function App() {
         body: JSON.stringify({ text: fcText, num: 10, model }),
       });
       setFlashcards(res.cards || []);
-    } catch (e: any) {
+    } catch (error: unknown) {
       setFlashcards([]);
-      alert(e.message || "Flashcard error.");
+      alert(errorMessage(error, "Flashcard error."));
     } finally {
       setFcLoading(false);
     }
@@ -378,8 +391,8 @@ export default function App() {
         body: JSON.stringify({ text: trText, target_lang: trLang, model }),
       });
       setTranslation(res.translation || "");
-    } catch (e: any) {
-      setTranslation(e.message || "Translate error.");
+    } catch (error: unknown) {
+      setTranslation(errorMessage(error, "Translate error."));
     } finally {
       setTrLoading(false);
     }
@@ -396,9 +409,9 @@ export default function App() {
         body: JSON.stringify({ text: anText }),
       });
       setStats(res.stats || null);
-    } catch (e: any) {
+    } catch (error: unknown) {
       setStats(null);
-      alert(e.message || "Analytics error.");
+      alert(errorMessage(error, "Analytics error."));
     } finally {
       setAnLoading(false);
     }
@@ -420,8 +433,8 @@ export default function App() {
       } else {
         alert(res.error || "TTS failed.");
       }
-    } catch (e: any) {
-      alert(e.message || "TTS error.");
+    } catch (error: unknown) {
+      alert(errorMessage(error, "TTS error."));
     } finally {
       setTtsLoading(false);
     }
